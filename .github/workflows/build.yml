@@ -1,0 +1,23 @@
+name: APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair ZIP, se enviado fechado
+        run: if [ ! -f settings.gradle.kts ]; then unzip -o BongoCatMobile.zip; fi
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - run: gradle assembleDebug --no-daemon
+      - run: cp app/build/outputs/apk/debug/app-debug.apk BongoCatMobile.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: BongoCatMobile-apk, path: BongoCatMobile.apk }
+      - name: Publicar em Releases
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "v1.0-${{ github.run_number }}-${{ github.run_attempt }}" BongoCatMobile.apk --title "Bongo Cat Mobile ${{ github.run_number }}" --notes "APK de debug"
